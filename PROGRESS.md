@@ -45,3 +45,15 @@ Project structure and initial documentation are being prepared. Application code
 ## Next Task
 
 Initialize Git and verify the repository before beginning backend development.
+## Backend Milestone 1 — December 18, 2026
+
+Completed:
+- Created FastAPI application.
+- Implemented GET /health endpoint.
+- Created automated health endpoint test using TestClient.
+- Verified HTTP status code 200.
+- Verified JSON response: {"status": "ok"}.
+- Installed httpx2 to resolve the Starlette deprecation warning.
+
+Test result:
+- pytest: 1 passed, 0 warnings.
