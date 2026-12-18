@@ -1,0 +1,13 @@
+entry_id,document_no,posting_date,account_number,account_title,narrative,debit_value,credit_value,currency
+NEW-201,INV-2001,2026-12-03,1110,Trade Receivables,Customer invoice,900.00,0.00,INR
+NEW-201,INV-2001,2026-12-03,4010,Sales Revenue,Customer invoice,0.00,900.00,INR
+NEW-202,INV-2002,2026-12-04,6200,Rent Expense,Rent payment,600.00,0.00,INR
+NEW-202,INV-2002,2026-12-04,1010,Cash on Hand,Rent payment,0.00,600.00,INR
+NEW-203,INV-2003,2026-12-05,6200,Rent Expense,Monthly expense,650.00,0.00,INR
+NEW-203,INV-2003,2026-12-05,1010,Cash on Hand,Monthly payment,0.00,650.00,INR
+NEW-204,INV-2004,2026-04-03,1110,Trade Receivables,Customer invoice,200.00,0.00,INR
+NEW-204,INV-2004,2026-04-03,4010,Sales Revenue,Customer invoice,0.00,200.00,INR
+NEW-205,INV-2005,2026-12-07,6200,Rent Expense,Rent payment,100.00,0.00,INR
+NEW-205,INV-2005,2026-12-07,1010,Cash on Hand,Rent payment,0.00,100.00,INR
+NEW-208,INV-2008,2026-12-10,6200,Rent Expense,Target only entry,400.00,0.00,INR
+NEW-208,INV-2008,2026-12-10,1010,Cash on Hand,Target only entry,0.00,400.00,INR

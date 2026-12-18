@@ -1,0 +1,5 @@
+journal_id,voucher_ref,posting_date,ledger_code,ledger_name,memo,debit,credit,currency
+OLD-101,INV-1001,2026-12-01,1100,Accounts Receivable,Customer invoice,1000.00,0.00,INR
+OLD-101,INV-1001,2026-12-01,4000,Sales Revenue,Customer invoice,0.00,1000.00,INR
+OLD-102,INV-1002,2026-12-02,6100,Rent Expense,Monthly rent,500.00,0.00,INR
+OLD-102,INV-1002,2026-12-02,1000,Cash,Monthly rent,0.00,500.00,INR
