@@ -1,180 +1,474 @@
+# AI-Assisted Financial GL Data Migration & Reconciliation Workbench
 
-# Financial GL Data Migration & Reconciliation Workbench
+A full-stack Python application for validating, mapping, and reconciling General Ledger (GL) data during migrations between accounting systems.
 
-A Python full-stack portfolio project for validating and reconciling General Ledger (GL) data during migrations between accounting systems.
+The application combines deterministic financial validation and reconciliation with locally generated AI-assisted account mapping suggestions. Users review and approve mappings before they are saved.
 
-The application provides a deterministic workflow for uploading source and target CSV files, identifying data-quality issues, comparing financial document totals, and storing reconciliation results for review.
+**Project Status:** Functional local MVP. Production hardening, multi-user data isolation, and deployment are pending.
 
-**Current Status:** Functional local MVP. Production hardening and deployment are pending.
+**GitHub:** https://github.com/nikitha-devs/AI-Migration-Workbench
 
-## Problem Statement
+---
 
-Financial data migrations can introduce:
+## 1. Problem Statement
+
+Financial data migration between accounting systems can introduce:
 
 - Missing journal entries and document references.
 - Duplicate transaction lines.
-- Debit and credit mismatches.
 - Invalid dates and financial amounts.
 - Unbalanced journals.
-- Differences between source and target records.
+- Debit and credit mismatches.
+- Incorrect source-to-target account mappings.
+- Differences between legacy and target financial records.
 - Inconsistent CSV structures.
 
 Manually identifying these issues can be time-consuming and error-prone.
 
-This project provides a structured workflow to detect, validate, compare, and report migration discrepancies.
+This project provides a structured workflow for validating migration files, mapping accounts, comparing financial records, and storing reconciliation results for review.
 
-## Implemented Features
+## 2. Implemented Features
 
-### 1. Reconciliation Run Management
+### 2.1 Reconciliation Run Management
 
 - Create reconciliation runs.
-- Associate uploaded files and results with a run.
-- Store run information in PostgreSQL.
-- Restore saved run information through the application.
+- Open existing runs through the application.
+- Associate uploaded SOURCE and TARGET files with individual runs.
+- Associate validation findings and reconciliation results with runs.
+- Persist run information in PostgreSQL.
+- Retrieve saved files, validation information, and reconciliation results.
 
-### 2. CSV File Upload
+### 2.2 CSV File Upload
 
 - Upload one SOURCE and one TARGET CSV file per run.
-- Store uploaded file metadata in PostgreSQL.
-- Enforce CSV file type restrictions.
+- Check that uploaded filenames use the `.csv` extension.
 - Enforce a 10 MB file size limit.
-- Preserve uploaded files in local backend storage.
-- Prevent duplicate uploads of the same file type for a run.
+- Reject empty uploaded files.
+- Store uploaded file metadata in PostgreSQL.
+- Store uploaded CSV files in local backend storage.
+- Prevent duplicate uploads of the same file type within a run.
 
-### 3. Deterministic CSV Validation
+### 2.3 Deterministic CSV Validation
 
 - Validate required CSV columns.
 - Detect missing required values.
-- Validate YYYY-MM-DD date format.
-- Validate numeric financial amounts.
-- Detect negative and invalid amounts.
-- Detect zero-value and double-sided transaction lines.
-- Check journal debit and credit balances.
+- Validate dates using the `YYYY-MM-DD` format.
+- Validate numeric and finite financial amounts.
+- Detect negative amounts.
+- Detect zero-value transaction lines.
+- Detect transaction lines containing both debit and credit amounts.
+- Check journal-level debit and credit balances.
 - Detect exact duplicate transaction lines.
 - Report unexpected columns as warnings.
 - Save validation findings in PostgreSQL.
+- Prevent reconciliation when SOURCE or TARGET validation fails.
 
-### 4. Financial Reconciliation
+### 2.4 Account Mapping
 
-- Group source and target transactions by document reference.
-- Compare total debit and credit amounts.
+- Display SOURCE and TARGET account information.
+- Support manual source-to-target account mapping.
+- Generate local AI-assisted account mapping suggestions.
+- Display suggestions for human review.
+- Allow users to select and approve mappings.
+- Save confirmed account mappings in PostgreSQL.
+- Use confirmed account mappings during account-level reconciliation.
+- Validate that selected target accounts exist in the uploaded TARGET file.
+
+AI suggestions are recommendations only. They are not automatically approved or saved. Human confirmation is required before a mapping is used for reconciliation.
+
+### 2.5 Local AI Integration
+
+- Integrate the backend with Ollama.
+- Use the local Qwen2.5 3B model for account mapping suggestions.
+- Generate structured account mapping suggestions.
+- Validate suggested source and target account identifiers against uploaded account data.
+- Return suggestions to the frontend for review.
+- Keep AI suggestion generation separate from saving confirmed mappings.
+
+The application uses AI to assist with account mapping, not to independently make financial reconciliation decisions.
+
+### 2.6 Financial Reconciliation
+
+- Group SOURCE and TARGET transactions using document references.
+- Compare document-level debit and credit totals.
 - Identify documents missing from either system.
 - Detect financial amount differences.
-- Require review for date or currency mismatches.
-- Flag documents containing duplicate transaction lines for review.
+- Compare source and target account-level debit and credit totals using confirmed account mappings.
+- Support multiple SOURCE accounts mapping to a TARGET account.
+- Flag duplicate transaction lines for review.
+- Require review for posting-date or currency mismatches.
 - Store reconciliation results in PostgreSQL.
-- Prevent duplicate reconciliation execution for a run.
+- Retrieve saved reconciliation results.
+- Prevent repeated reconciliation execution for a completed run.
+- Preserve reconciliation results after browser refresh.
 
-### 5. React Dashboard
+All financial calculations use Python's `Decimal` rather than binary floating-point arithmetic.
+
+### 2.7 Authentication
+
+- Implement user registration and login APIs.
+- Hash and verify user passwords.
+- Generate and validate JWT access tokens.
+- Provide an authenticated-user endpoint.
+- Protect workspace API routes using bearer-token authentication.
+- Include a user database model and authentication migration.
+- Provide a frontend registration and login interface.
+- Store the browser access token in session storage.
+
+**Important limitation:** Authentication is implemented, but all authenticated users currently share a common workspace. Reconciliation runs and related resources are not isolated by individual user. User ownership and resource-level authorization checks remain outstanding.
+
+### 2.8 React Dashboard
 
 - Create and open reconciliation runs.
-- Upload SOURCE and TARGET files.
-- Display validation results and findings.
-- Execute reconciliation.
-- Display reconciliation summaries and individual results.
-- Restore saved files, validation information, and results after refreshing the browser.
+- Upload SOURCE and TARGET CSV files.
+- Display validation summaries and findings.
+- Display source and target account information.
+- Generate and review AI-assisted account mapping suggestions.
+- Save manually confirmed mappings.
+- Display document-level reconciliation results.
+- Display account-level debit and credit comparisons.
+- Display completed reconciliation summaries.
+- Restore saved application information after browser refresh.
 
-## Technology Stack
+---
+
+## 3. Technology Stack
 
 | Layer | Technologies |
 |---|---|
-| Backend | Python, FastAPI, Pydantic |
-| Database | PostgreSQL 18.6 |
+| Programming language | Python |
+| Backend framework | FastAPI |
+| Data validation | Pydantic |
+| Frontend | React |
+| Frontend tooling | Vite |
+| Frontend language | JavaScript |
+| Database | PostgreSQL |
 | ORM | SQLAlchemy |
-| Migrations | Alembic |
-| Database Driver | pg8000 |
-| Frontend | React 19, Vite, JavaScript |
-| Testing | pytest, FastAPI TestClient |
-| Frontend Quality | Vite build, Oxlint |
-| Version Control | Git, GitHub |
+| Database migrations | Alembic |
+| Database driver | pg8000 |
+| Local AI runtime | Ollama |
+| AI model | Qwen2.5 3B |
+| Password hashing | pwdlib |
+| Authentication | JWT / PyJWT |
+| Backend testing | pytest |
+| API testing | FastAPI TestClient |
+| Frontend linting | Oxlint |
+| Version control | Git and GitHub |
 
-## Architecture
+---
+
+## 4. Application Architecture
 
 ```text
-                  React Frontend
-                  (Vite + React)
-                        |
-                        | HTTP / JSON / CSV
-                        |
-                  FastAPI Backend
-                        |
-          +-------------+-------------+
-          |             |             |
-     Run Management  CSV Validation  Reconciliation
-          |             |             |
-          +-------------+-------------+
-                        |
-                 SQLAlchemy ORM
-                        |
-                   PostgreSQL
-                        |
-             Persisted Run Information,
-             Validation Findings and Results
+                    React Frontend
+                          |
+                     HTTP / JSON
+                          |
+                    FastAPI Backend
+                          |
+          +---------------+----------------+
+          |               |                |
+       Run APIs        Auth APIs        Mapping APIs
+          |               |                |
+          +---------------+----------------+
+                          |
+                  Application Services
+                          |
+          +---------------+----------------+
+          |               |                |
+     CSV Validation  AI Account Mapping  Reconciliation
+          |               |                |
+          |          Ollama Local          |
+          |          Qwen2.5 3B            |
+          +---------------+----------------+
+                          |
+                    SQLAlchemy ORM
+                          |
+                      PostgreSQL
+                          |
+                 Persisted Application Data
 
-Uploaded CSV Files:
-FastAPI Local Upload Storage
+                   Uploaded CSV Files
+                    Local File Storage
 ```
 
-## API Endpoints
+The frontend communicates with FastAPI through HTTP requests. Backend services perform validation, account mapping and reconciliation. SQLAlchemy manages database operations, while PostgreSQL stores application records and results.
+
+Ollama runs locally and provides account mapping suggestions to the backend.
+
+---
+
+## 5. Main Application Workflow
+
+1. Register or log in.
+2. Create or open a reconciliation run.
+3. Upload the legacy SOURCE and target TARGET CSV files.
+4. Validate both uploaded files.
+5. Review source and target account information.
+6. Generate AI-assisted account mapping suggestions.
+7. Manually review and approve the appropriate mappings.
+8. Save confirmed account mappings.
+9. Execute financial reconciliation.
+10. Review document-level and account-level comparisons.
+11. Store and retrieve reconciliation results.
+
+The reconciliation process requires valid SOURCE and TARGET files and confirmed mappings for all SOURCE accounts.
+
+---
+
+## 6. API Endpoints
 
 Base URL:
 
 `http://127.0.0.1:8000`
 
+### Health and Authentication
+
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/health` | Health check |
-| POST | `/api/v1/reconciliation-runs` | Create a run |
-| POST | `/api/v1/reconciliation-runs/{run_id}/files` | Upload CSV |
-| GET | `/api/v1/reconciliation-runs/{run_id}/files` | Retrieve uploaded files |
+| GET | `/health` | Application health check |
+| POST | `/api/v1/auth/register` | Register a user |
+| POST | `/api/v1/auth/login` | Authenticate a user |
+| GET | `/api/v1/auth/me` | Retrieve authenticated user information |
+
+### Reconciliation and File Management
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/v1/reconciliation-runs` | Create a reconciliation run |
+| POST | `/api/v1/reconciliation-runs/{run_id}/files` | Upload a SOURCE or TARGET CSV |
+| GET | `/api/v1/reconciliation-runs/{run_id}/files` | Retrieve uploaded file information |
 | POST | `/api/v1/reconciliation-runs/{run_id}/validate` | Validate uploaded files |
 | GET | `/api/v1/reconciliation-runs/{run_id}/validation` | Retrieve validation report |
-| GET | `/api/v1/reconciliation-runs/{run_id}/validation-results` | Retrieve saved findings |
+| GET | `/api/v1/reconciliation-runs/{run_id}/validation-results` | Retrieve saved validation findings |
 | POST | `/api/v1/reconciliation-runs/{run_id}/reconcile` | Execute reconciliation |
-| GET | `/api/v1/reconciliation-runs/{run_id}/results` | Retrieve saved results |
+| GET | `/api/v1/reconciliation-runs/{run_id}/results` | Retrieve saved reconciliation results |
 
-## Database Design
+### Account Mapping
 
-The application uses six PostgreSQL tables.
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/v1/reconciliation-runs/{run_id}/account-mappings` | Retrieve account mappings |
+| POST | `/api/v1/reconciliation-runs/{run_id}/account-mapping-suggestions` | Generate AI suggestions |
+| PUT | `/api/v1/reconciliation-runs/{run_id}/account-mappings` | Save a confirmed account mapping |
+
+The complete API schema is available through FastAPI Swagger documentation at:
+
+`http://127.0.0.1:8000/docs`
+
+Workspace API routes require bearer-token authentication. However, resource ownership checks between individual users are not implemented.
+
+---
+
+## 7. Database Design
+
+The application uses PostgreSQL with SQLAlchemy and Alembic migrations.
+
+Seven core database tables:
 
 | Table | Purpose |
 |---|---|
+| `users` | User account and hashed password information |
 | `reconciliation_runs` | Reconciliation run information |
-| `uploaded_files` | Uploaded CSV metadata |
-| `column_mappings` | Column mapping data |
-| `account_mappings` | Account mapping data |
+| `uploaded_files` | Uploaded CSV metadata and storage path |
+| `column_mappings` | CSV column mapping information |
+| `account_mappings` | Confirmed source-to-target account mappings |
 | `validation_results` | CSV validation findings |
-| `reconciliation_results` | Reconciliation results |
+| `reconciliation_results` | Financial reconciliation results |
 
-Alembic manages database schema migrations.
+A database uniqueness constraint ensures that a reconciliation run cannot store multiple results for the same document reference.
 
-## Testing and Verification
+**Known limitation:** The reconciliation run model does not currently associate runs with individual users through a user ownership field.
 
-The following checks have been completed locally:
+---
+
+## 8. Local Setup
+
+### Prerequisites
+
+- Python
+- PostgreSQL
+- Node.js and npm
+- Ollama
+- Qwen2.5 3B model
+
+### Backend Setup
+
+From PowerShell:
+
+```powershell
+cd backend
+
+py -m venv .venv
+
+.\.venv\Scripts\Activate.ps1
+
+pip install -r requirements.txt
+```
+
+Create a local `.env` file using `.env.example` as the template.
+
+Configure the database connection and JWT settings. Use a private JWT secret of at least 32 characters for local execution.
+
+Apply database migrations:
+
+```powershell
+.\.venv\Scripts\python.exe -m alembic upgrade head
+```
+
+Start the backend:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+### Local AI Setup
+
+Ensure Ollama is installed and running.
+
+Pull the model:
+
+```powershell
+ollama pull qwen2.5:3b
+```
+
+The application uses these defaults:
+
+- Ollama URL: `http://127.0.0.1:11434`
+- Model: `qwen2.5:3b`
+
+### Frontend Setup
+
+Open another PowerShell terminal:
+
+```powershell
+cd frontend
+
+npm.cmd install
+
+npm.cmd run dev
+```
+
+The frontend development server uses Vite.
+
+---
+
+## 9. Testing and Verification
+
+Latest local verification:
 
 | Verification | Result |
 |---|---|
-| Backend automated test suite | 30 passed, 0 failed, 0 warnings |
-| API error-handling tests | 404, 400, 409, 413 and 422 responses tested |
-| Invalid CSV reconciliation | Correctly rejected |
-| Validation findings persistence | Passed |
-| Frontend production build | Passed |
+| Backend automated test suite | 49 passed |
+| Backend failed tests | 0 |
 | Frontend Oxlint | 0 warnings, 0 errors |
-| Clean CSV validation | SOURCE and TARGET valid |
-| Clean reconciliation | 2 documents passed |
-| Edge-case validation | 6 errors and 1 warning detected |
-| Browser refresh and saved run restoration | Passed |
+| Vite production build | Passed |
+| CSV validation | Clean and edge-case files tested |
+| AI account mapping | Local suggestion workflow tested |
+| Account-level comparison | Four sample comparisons passed |
+| End-to-end reconciliation | Two sample documents passed |
+| Saved results | Successfully displayed in the application |
 
-Clean sample reconciliation:
+### Demonstrated Sample Reconciliation
 
-- Total documents: 2
-- PASS: 2
-- FAIL: 0
-- NEEDS_REVIEW: 0
+The latest demonstrated local sample run included:
 
-All verification results represent local development testing, not production deployment testing.
+| Check | Result |
+|---|---:|
+| SOURCE CSV rows | 4 |
+| TARGET CSV rows | 4 |
+| SOURCE validation errors | 0 |
+| TARGET validation errors | 0 |
+| SOURCE validation warnings | 0 |
+| TARGET validation warnings | 0 |
+| Documents reconciled | 2 |
+| Documents passed | 2 |
+| Documents failed | 0 |
+| Documents needing review | 0 |
+| Account-level comparisons | 4 passed |
+| Debit differences | ₹0 |
+| Credit differences | ₹0 |
 
-## Repository Structure
+These results are from local development testing with synthetic data. They do not establish production-scale reliability.
+
+**Testing limitation:** Existing workflow tests use an authentication dependency override to focus on business logic. Dedicated tests cover authentication behaviour separately. The 49 passing tests do not establish cross-user data isolation.
+
+---
+
+## 10. Design Decisions
+
+- General Ledger migration is the initial domain.
+- SOURCE and TARGET CSV files are the supported input format.
+- Python `Decimal` is used for financial calculations.
+- Deterministic validation and reconciliation take priority over AI suggestions.
+- AI assists with account mapping but does not independently approve financial decisions.
+- Human approval is required before account mappings are saved.
+- Confirmed mappings are validated against uploaded TARGET accounts.
+- Financial records are not automatically corrected or deleted.
+- Automatic foreign-exchange conversion is excluded.
+- Synthetic financial data is used for demonstrations.
+- Reconciliation outcomes require human review.
+
+---
+
+## 11. Known Limitations
+
+### Authentication and Security
+
+- JWT-based authentication is implemented.
+- All authenticated users currently share a common workspace.
+- Reconciliation runs and related resources are not isolated by user.
+- User ownership and resource-level authorization checks are not implemented.
+- The frontend stores the access token in session storage; production token-storage security requires review.
+- Authentication and authorization have not undergone an independent security audit.
+
+### Financial Reconciliation
+
+- Complex one-to-many and many-to-one journal transformations are not fully automated.
+- Mixed-currency comparisons require manual review.
+- Automatic currency conversion is not implemented.
+- Direct ERP integrations are not implemented.
+- Broader real-world financial migration scenarios require additional testing.
+
+### AI Account Mapping
+
+- AI mapping accuracy has not been evaluated against a ground-truth benchmark.
+- Suggestion accuracy and incorrect mapping rates have not been formally measured.
+- Model suggestions require human review.
+
+### File and Database Infrastructure
+
+- Uploaded CSV files use local backend storage.
+- File extension and size checks are implemented, but production-grade file security has not been established.
+- Production-grade persistent file storage is not configured.
+- Database backup and recovery procedures have not been established.
+
+### Deployment and Operations
+
+- Production deployment has not been completed.
+- CORS currently permits local development frontend origins.
+- Production CORS and HTTPS configuration have not been established.
+- Production secret management, logging and monitoring have not been established.
+- Real customer workflows have not been validated.
+
+---
+
+## 12. Future Improvements
+
+1. Implement user-level data ownership and authorization.
+2. Add cross-user resource-isolation tests.
+3. Expand testing for complex financial migration scenarios.
+4. Build a manually verified AI account mapping benchmark.
+5. Measure AI mapping accuracy and incorrect suggestion rates.
+6. Introduce secure persistent file storage.
+7. Establish database backup and recovery procedures.
+8. Configure production CORS, HTTPS and secret management.
+9. Add production logging and monitoring.
+10. Explore ERP integration and more complex journal transformations.
+
+---
+
+## 13. Repository Structure
 
 ```text
 AI-Migration-Workbench/
@@ -183,6 +477,7 @@ AI-Migration-Workbench/
 │   ├── alembic/
 │   ├── app/
 │   │   ├── api/
+│   │   │   ├── dependencies.py
 │   │   │   └── v1/
 │   │   │       └── endpoints/
 │   │   ├── core/
@@ -194,6 +489,7 @@ AI-Migration-Workbench/
 │   ├── test/
 │   ├── uploads/
 │   ├── alembic.ini
+│   ├── requirements.txt
 │   └── .env.example
 │
 ├── frontend/
@@ -202,53 +498,18 @@ AI-Migration-Workbench/
 │   ├── package.json
 │   └── vite.config.js
 │
-├── docs/
 ├── sample_data/
 ├── .gitignore
 ├── README.md
 └── PROGRESS.md
 ```
 
-## Design Decisions
+---
 
-- General Ledger journal entries are the initial focus.
-- SOURCE and TARGET CSV files are the input format.
-- Python `Decimal` is used for financial calculations.
-- Deterministic validation takes priority over AI suggestions.
-- Financial records are not automatically corrected or deleted.
-- No automatic currency conversion is performed.
-- Synthetic financial data is used.
-- Human review remains essential for exceptions.
-- Reconciliation results use document-reference-based uniqueness within each run.
+## 14. Important Note
 
-## Known Limitations
+This is a portfolio MVP and learning project, not a production accounting system.
 
-- AI-assisted account mapping is planned but not implemented.
-- Manual account mapping workflow is not yet integrated into the application.
-- Current reconciliation is document-reference based, not a complete account-level mapping engine.
-- One-to-many and many-to-one journal transformations are not automatically supported.
-- Mixed-currency comparisons require review.
-- Automatic exchange-rate conversion is excluded.
-- Direct ERP integrations are outside the current MVP scope.
-- Uploaded files use local backend storage.
-- Authentication and production-grade authorization are not implemented.
-- Production CORS configuration is pending.
-- Production deployment has not been completed.
+It uses synthetic financial data and has not been independently security-audited or validated for real-world financial processing.
 
-## Future Improvements
-
-1. Complete the manual account mapping workflow.
-2. Implement AI-assisted account mapping suggestions with human approval.
-3. Add account-level reconciliation.
-4. Support one-to-many and many-to-one journal transformations.
-5. Introduce persistent uploaded-file storage.
-6. Implement production authentication and authorization.
-7. Configure environment-based production CORS.
-8. Add continuous integration and broader automated integration testing.
-9. Deploy the backend, frontend, and PostgreSQL database.
-
-## Important Note
-
-This is a portfolio and learning project, not a production accounting system.
-
-It uses synthetic financial data and should not be used to process real financial records. Reconciliation results require appropriate human review.
+The application demonstrates financial validation, AI-assisted account mapping and reconciliation workflows. Reconciliation outcomes and account mapping decisions require appropriate human review.
