@@ -1,43 +1,48 @@
 
-# AI-Assisted Data Migration & Reconciliation Workbench
+# Financial GL Data Migration & Reconciliation Workbench
 
 A Python full-stack portfolio project for validating and reconciling General Ledger (GL) data during migrations between accounting systems.
 
 The application provides a deterministic workflow for uploading source and target CSV files, identifying data-quality issues, comparing financial document totals, and storing reconciliation results for review.
 
-**Current status:** Functional local MVP. Production hardening and deployment are pending.
+**Current Status:** Functional local MVP. Production hardening and deployment are pending.
 
 ## Problem Statement
 
 Financial data migrations can introduce:
 
-- Missing or duplicate journal entries.
+- Missing journal entries and document references.
+- Duplicate transaction lines.
 - Debit and credit mismatches.
 - Invalid dates and financial amounts.
-- Missing document references.
 - Unbalanced journals.
 - Differences between source and target records.
 - Inconsistent CSV structures.
 
-Manual identification of these issues can be time-consuming and error-prone.
+Manually identifying these issues can be time-consuming and error-prone.
 
 This project provides a structured workflow to detect, validate, compare, and report migration discrepancies.
 
 ## Implemented Features
 
 ### 1. Reconciliation Run Management
+
 - Create reconciliation runs.
-- Retrieve existing runs.
 - Associate uploaded files and results with a run.
 - Store run information in PostgreSQL.
+- Restore saved run information through the application.
 
 ### 2. CSV File Upload
+
 - Upload one SOURCE and one TARGET CSV file per run.
 - Store uploaded file metadata in PostgreSQL.
-- Enforce CSV file type and 10 MB size limit.
+- Enforce CSV file type restrictions.
+- Enforce a 10 MB file size limit.
 - Preserve uploaded files in local backend storage.
+- Prevent duplicate uploads of the same file type for a run.
 
 ### 3. Deterministic CSV Validation
+
 - Validate required CSV columns.
 - Detect missing required values.
 - Validate YYYY-MM-DD date format.
@@ -50,15 +55,18 @@ This project provides a structured workflow to detect, validate, compare, and re
 - Save validation findings in PostgreSQL.
 
 ### 4. Financial Reconciliation
+
 - Group source and target transactions by document reference.
 - Compare total debit and credit amounts.
 - Identify documents missing from either system.
-- Detect amount differences.
+- Detect financial amount differences.
 - Require review for date or currency mismatches.
 - Flag documents containing duplicate transaction lines for review.
 - Store reconciliation results in PostgreSQL.
+- Prevent duplicate reconciliation execution for a run.
 
 ### 5. React Dashboard
+
 - Create and open reconciliation runs.
 - Upload SOURCE and TARGET files.
 - Display validation results and findings.
@@ -74,11 +82,11 @@ This project provides a structured workflow to detect, validate, compare, and re
 | Database | PostgreSQL 18.6 |
 | ORM | SQLAlchemy |
 | Migrations | Alembic |
-| Database driver | pg8000 |
+| Database Driver | pg8000 |
 | Frontend | React 19, Vite, JavaScript |
 | Testing | pytest, FastAPI TestClient |
-| Frontend quality | Vite build, Oxlint |
-| Version control | Git, GitHub |
+| Frontend Quality | Vite build, Oxlint |
+| Version Control | Git, GitHub |
 
 ## Architecture
 
@@ -103,8 +111,8 @@ This project provides a structured workflow to detect, validate, compare, and re
              Persisted Run Information,
              Validation Findings and Results
 
-Uploaded CSV files:
-FastAPI local upload storage
+Uploaded CSV Files:
+FastAPI Local Upload Storage
 ```
 
 ## API Endpoints
@@ -146,13 +154,15 @@ The following checks have been completed locally:
 
 | Verification | Result |
 |---|---|
-| Backend automated test suite | 19 passed |
+| Backend automated test suite | 30 passed, 0 failed, 0 warnings |
+| API error-handling tests | 404, 400, 409, 413 and 422 responses tested |
+| Invalid CSV reconciliation | Correctly rejected |
+| Validation findings persistence | Passed |
 | Frontend production build | Passed |
 | Frontend Oxlint | 0 warnings, 0 errors |
 | Clean CSV validation | SOURCE and TARGET valid |
 | Clean reconciliation | 2 documents passed |
 | Edge-case validation | 6 errors and 1 warning detected |
-| Invalid SOURCE reconciliation | Correctly blocked |
 | Browser refresh and saved run restoration | Passed |
 
 Clean sample reconciliation:
@@ -162,7 +172,7 @@ Clean sample reconciliation:
 - FAIL: 0
 - NEEDS_REVIEW: 0
 
-The application has been tested locally. These results do not represent production deployment testing.
+All verification results represent local development testing, not production deployment testing.
 
 ## Repository Structure
 
@@ -209,6 +219,7 @@ AI-Migration-Workbench/
 - No automatic currency conversion is performed.
 - Synthetic financial data is used.
 - Human review remains essential for exceptions.
+- Reconciliation results use document-reference-based uniqueness within each run.
 
 ## Known Limitations
 
@@ -221,18 +232,20 @@ AI-Migration-Workbench/
 - Direct ERP integrations are outside the current MVP scope.
 - Uploaded files use local backend storage.
 - Authentication and production-grade authorization are not implemented.
-- Production deployment is pending.
+- Production CORS configuration is pending.
+- Production deployment has not been completed.
 
 ## Future Improvements
 
-1. Resolve and test journal identifier uniqueness edge cases.
-2. Implement account mapping workflow.
-3. Add production authentication and authorization.
-4. Introduce persistent uploaded-file storage.
-5. Configure environment-based production CORS.
-6. Add automated integration testing and CI.
-7. Deploy the backend, frontend, and PostgreSQL database.
-8. Explore AI-assisted mapping suggestions with human approval.
+1. Complete the manual account mapping workflow.
+2. Implement AI-assisted account mapping suggestions with human approval.
+3. Add account-level reconciliation.
+4. Support one-to-many and many-to-one journal transformations.
+5. Introduce persistent uploaded-file storage.
+6. Implement production authentication and authorization.
+7. Configure environment-based production CORS.
+8. Add continuous integration and broader automated integration testing.
+9. Deploy the backend, frontend, and PostgreSQL database.
 
 ## Important Note
 

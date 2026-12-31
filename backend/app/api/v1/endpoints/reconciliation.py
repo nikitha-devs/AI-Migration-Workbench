@@ -99,7 +99,7 @@ def execute_reconciliation(
 
         if not validation_report["is_valid"]:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={
                     "message": f"{file_type} CSV validation failed.",
                     "validation_report": validation_report,
@@ -117,7 +117,7 @@ def execute_reconciliation(
 
     except (OSError, ValueError) as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=f"Could not reconcile CSV files: {exc}",
         )
 

@@ -95,7 +95,7 @@ def upload_csv_file(
 
                 if file_size > MAX_FILE_SIZE:
                     raise HTTPException(
-                        status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                        status_code=status.HTTP_413_CONTENT_TOO_LARGE,
                         detail="CSV file cannot exceed 10 MB.",
                     )
 

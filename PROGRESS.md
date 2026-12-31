@@ -128,7 +128,7 @@
 
 \- \[x] Reconciliation run API tests
 
-\- \[x] Full backend test run: 19 passed
+\- \[x] Full backend test run: 30 passed
 
 \- \[x] Frontend production build passed
 
@@ -184,9 +184,11 @@ Latest reported full test run:
 
 
 
-\- 19 passed
+\- 30 passed
 
 \- 0 failed
+
+\- 0 warnings
 
 
 
