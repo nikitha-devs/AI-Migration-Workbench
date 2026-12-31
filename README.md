@@ -41,7 +41,7 @@ This project provides a structured workflow for validating migration files, mapp
 ### 2.2 CSV File Upload
 
 - Upload one SOURCE and one TARGET CSV file per run.
-- Check that uploaded filenames use the `.csv` extension.
+- Check uploaded file extensions.
 - Enforce a 10 MB file size limit.
 - Reject empty uploaded files.
 - Store uploaded file metadata in PostgreSQL.
@@ -72,7 +72,7 @@ This project provides a structured workflow for validating migration files, mapp
 - Allow users to select and approve mappings.
 - Save confirmed account mappings in PostgreSQL.
 - Use confirmed account mappings during account-level reconciliation.
-- Validate that selected target accounts exist in the uploaded TARGET file.
+- Validate selected target accounts against uploaded TARGET account information.
 
 AI suggestions are recommendations only. They are not automatically approved or saved. Human confirmation is required before a mapping is used for reconciliation.
 
@@ -81,7 +81,7 @@ AI suggestions are recommendations only. They are not automatically approved or 
 - Integrate the backend with Ollama.
 - Use the local Qwen2.5 3B model for account mapping suggestions.
 - Generate structured account mapping suggestions.
-- Validate suggested source and target account identifiers against uploaded account data.
+- Validate suggested account identifiers against uploaded account data.
 - Return suggestions to the frontend for review.
 - Keep AI suggestion generation separate from saving confirmed mappings.
 
@@ -160,36 +160,37 @@ All financial calculations use Python's `Decimal` rather than binary floating-po
 ## 4. Application Architecture
 
 ```text
-                    React Frontend
-                          |
-                     HTTP / JSON
-                          |
-                    FastAPI Backend
-                          |
-          +---------------+----------------+
-          |               |                |
-       Run APIs        Auth APIs        Mapping APIs
-          |               |                |
-          +---------------+----------------+
-                          |
+                     React Frontend
+                           |
+                       HTTP / JSON
+                           |
+                     FastAPI Backend
+                           |
+          +----------------+----------------+
+          |                |                |
+       Run APIs         Auth APIs       Mapping APIs
+          |                |                |
+          +----------------+----------------+
+                           |
                   Application Services
-                          |
-          +---------------+----------------+
-          |               |                |
-     CSV Validation  AI Account Mapping  Reconciliation
-          |               |                |
-          |          Ollama Local          |
-          |          Qwen2.5 3B            |
-          +---------------+----------------+
-                          |
-                    SQLAlchemy ORM
-                          |
-                      PostgreSQL
-                          |
+                           |
+          +----------------+----------------+
+          |                |                |
+    CSV Validation   AI Account Mapping  Reconciliation
+          |                |                |
+          |              Ollama
+          |            Qwen2.5 3B
+          |                |
+          +----------------+----------------+
+                           |
+                     SQLAlchemy ORM
+                           |
+                       PostgreSQL
+                           |
                  Persisted Application Data
 
-                   Uploaded CSV Files
-                    Local File Storage
+                    Uploaded CSV Files
+                     Local File Storage
 ```
 
 The frontend communicates with FastAPI through HTTP requests. Backend services perform validation, account mapping and reconciliation. SQLAlchemy manages database operations, while PostgreSQL stores application records and results.
@@ -212,7 +213,7 @@ Ollama runs locally and provides account mapping suggestions to the backend.
 10. Review document-level and account-level comparisons.
 11. Store and retrieve reconciliation results.
 
-The reconciliation process requires valid SOURCE and TARGET files and confirmed mappings for all SOURCE accounts.
+The demonstrated reconciliation process requires valid SOURCE and TARGET files and confirmed mappings for the SOURCE accounts.
 
 ---
 
@@ -250,17 +251,43 @@ Base URL:
 |---|---|---|
 | GET | `/api/v1/reconciliation-runs/{run_id}/account-mappings` | Retrieve account mappings |
 | POST | `/api/v1/reconciliation-runs/{run_id}/account-mapping-suggestions` | Generate AI suggestions |
-| PUT | `/api/v1/reconciliation-runs/{run_id}/account-mappings` | Save a confirmed account mapping |
+| PUT | `/api/v1/reconciliation-runs/{run_id}/account-mappings` | Save confirmed account mappings |
 
 The complete API schema is available through FastAPI Swagger documentation at:
 
 `http://127.0.0.1:8000/docs`
 
-Workspace API routes require bearer-token authentication. However, resource ownership checks between individual users are not implemented.
+Workspace API routes require bearer-token authentication. Resource ownership checks between individual users are not implemented.
 
 ---
 
-## 7. Database Design
+## 7. Application Screenshots
+
+The following screenshots demonstrate the local MVP workflow using synthetic financial data.
+
+### 7.1 Reconciliation Workspace
+
+![Reconciliation dashboard](docs/screenshots/01-dashboard.png)
+
+### 7.2 AI-Assisted Account Mapping Suggestions
+
+![AI account mapping suggestions](docs/screenshots/02-ai-mapping-suggestions.png)
+
+### 7.3 Human-Confirmed Account Mappings
+
+![Confirmed account mappings](docs/screenshots/03-confirmed-mappings.png)
+
+### 7.4 Account-Level Comparisons
+
+![Account-level comparisons](docs/screenshots/04-account-comparisons.png)
+
+### 7.5 Reconciliation Results
+
+![Document-level reconciliation results](docs/screenshots/05-reconciliation-results.png)
+
+---
+
+## 8. Database Design
 
 The application uses PostgreSQL with SQLAlchemy and Alembic migrations.
 
@@ -282,7 +309,7 @@ A database uniqueness constraint ensures that a reconciliation run cannot store 
 
 ---
 
-## 8. Local Setup
+## 9. Local Setup
 
 ### Prerequisites
 
@@ -308,7 +335,7 @@ pip install -r requirements.txt
 
 Create a local `.env` file using `.env.example` as the template.
 
-Configure the database connection and JWT settings. Use a private JWT secret of at least 32 characters for local execution.
+Configure the database connection and JWT settings. Use a private JWT secret of at least 32 characters for local execution. Never publish the actual secret.
 
 Apply database migrations:
 
@@ -353,7 +380,7 @@ The frontend development server uses Vite.
 
 ---
 
-## 9. Testing and Verification
+## 10. Testing and Verification
 
 Latest local verification:
 
@@ -371,7 +398,7 @@ Latest local verification:
 
 ### Demonstrated Sample Reconciliation
 
-The latest demonstrated local sample run included:
+The demonstrated local sample run included:
 
 | Check | Result |
 |---|---:|
@@ -389,13 +416,15 @@ The latest demonstrated local sample run included:
 | Debit differences | ₹0 |
 | Credit differences | ₹0 |
 
+The application displayed a successful reconciliation message and saved the results.
+
 These results are from local development testing with synthetic data. They do not establish production-scale reliability.
 
 **Testing limitation:** Existing workflow tests use an authentication dependency override to focus on business logic. Dedicated tests cover authentication behaviour separately. The 49 passing tests do not establish cross-user data isolation.
 
 ---
 
-## 10. Design Decisions
+## 11. Design Decisions
 
 - General Ledger migration is the initial domain.
 - SOURCE and TARGET CSV files are the supported input format.
@@ -411,7 +440,7 @@ These results are from local development testing with synthetic data. They do no
 
 ---
 
-## 11. Known Limitations
+## 12. Known Limitations
 
 ### Authentication and Security
 
@@ -453,7 +482,7 @@ These results are from local development testing with synthetic data. They do no
 
 ---
 
-## 12. Future Improvements
+## 13. Future Improvements
 
 1. Implement user-level data ownership and authorization.
 2. Add cross-user resource-isolation tests.
@@ -468,7 +497,7 @@ These results are from local development testing with synthetic data. They do no
 
 ---
 
-## 13. Repository Structure
+## 14. Repository Structure
 
 ```text
 AI-Migration-Workbench/
@@ -498,6 +527,14 @@ AI-Migration-Workbench/
 │   ├── package.json
 │   └── vite.config.js
 │
+├── docs/
+│   └── screenshots/
+│       ├── 01-dashboard.png
+│       ├── 02-ai-mapping-suggestions.png
+│       ├── 03-confirmed-mappings.png
+│       ├── 04-account-comparisons.png
+│       └── 05-reconciliation-results.png
+│
 ├── sample_data/
 ├── .gitignore
 ├── README.md
@@ -506,7 +543,7 @@ AI-Migration-Workbench/
 
 ---
 
-## 14. Important Note
+## 15. Important Note
 
 This is a portfolio MVP and learning project, not a production accounting system.
 
