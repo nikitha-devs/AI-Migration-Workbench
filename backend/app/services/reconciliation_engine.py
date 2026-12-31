@@ -1,9 +1,12 @@
-import csv
+﻿import csv
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from app.services.csv_validator import FILE_CONFIGS
+
+
+ZERO = Decimal("0.00")
 
 
 def read_grouped_transactions(file_path: str | Path, file_type: str):
@@ -21,7 +24,6 @@ def read_grouped_transactions(file_path: str | Path, file_type: str):
         encoding="utf-8-sig",
         newline="",
     ) as csv_file:
-
         reader = csv.DictReader(csv_file)
 
         if not reader.fieldnames:
@@ -63,7 +65,6 @@ def read_grouped_transactions(file_path: str | Path, file_type: str):
                     f"{file_type} row {row_number} has an invalid amount."
                 )
 
-            # Detect exact duplicate transaction lines.
             line_key = tuple(
                 values[column]
                 for column in config["columns"]
@@ -77,6 +78,8 @@ def read_grouped_transactions(file_path: str | Path, file_type: str):
             grouped[reference].append({
                 "journal_id": values[config["journal_id"]],
                 "posting_date": values[config["date"]],
+                "account_code": values[config["account_code"]],
+                "account_name": values[config["account_name"]],
                 "currency": (
                     (row.get("currency") or "").strip().upper()
                 ),
@@ -99,14 +102,26 @@ def summarize_transactions(transactions):
         if row["duplicate_of_row"] is not None
     ]
 
+    account_totals = defaultdict(
+        lambda: {
+            "debit": ZERO,
+            "credit": ZERO,
+        }
+    )
+
+    for row in transactions:
+        account_code = row["account_code"]
+        account_totals[account_code]["debit"] += row["debit"]
+        account_totals[account_code]["credit"] += row["credit"]
+
     return {
         "total_debit": sum(
             (row["debit"] for row in transactions),
-            Decimal("0.00"),
+            ZERO,
         ),
         "total_credit": sum(
             (row["credit"] for row in transactions),
-            Decimal("0.00"),
+            ZERO,
         ),
         "journal_ids": sorted({
             row["journal_id"]
@@ -122,12 +137,125 @@ def summarize_transactions(transactions):
             for row in transactions
         }),
         "duplicate_lines": duplicate_lines,
+        "account_totals": dict(account_totals),
     }
+
+
+def validate_account_mappings(
+    source_groups: dict,
+    target_groups: dict,
+    account_mappings: dict[str, str],
+) -> None:
+    source_codes = {
+        row["account_code"]
+        for rows in source_groups.values()
+        for row in rows
+    }
+
+    target_codes = {
+        row["account_code"]
+        for rows in target_groups.values()
+        for row in rows
+    }
+
+    missing = sorted(source_codes - set(account_mappings))
+
+    if missing:
+        raise ValueError(
+            "Confirmed account mappings are missing for SOURCE account "
+            f"codes: {', '.join(missing)}."
+        )
+
+    invalid = sorted({
+        f"{source_code} -> {target_code}"
+        for source_code, target_code in account_mappings.items()
+        if source_code in source_codes and target_code not in target_codes
+    })
+
+    if invalid:
+        raise ValueError(
+            "Account mappings reference TARGET account codes that do not "
+            f"exist in the TARGET file: {', '.join(invalid)}."
+        )
+
+
+def compare_account_totals(
+    source,
+    target,
+    account_mappings: dict[str, str],
+) -> list[dict]:
+    source_by_target = defaultdict(
+        lambda: {
+            "debit": ZERO,
+            "credit": ZERO,
+            "source_codes": [],
+        }
+    )
+
+    for source_code, totals in source["account_totals"].items():
+        target_code = account_mappings[source_code]
+
+        source_by_target[target_code]["debit"] += totals["debit"]
+        source_by_target[target_code]["credit"] += totals["credit"]
+        source_by_target[target_code]["source_codes"].append(source_code)
+
+    all_target_codes = sorted(
+        set(source_by_target) | set(target["account_totals"])
+    )
+
+    comparisons = []
+
+    for target_code in all_target_codes:
+        source_totals = source_by_target.get(
+            target_code,
+            {
+                "debit": ZERO,
+                "credit": ZERO,
+                "source_codes": [],
+            },
+        )
+
+        target_totals = target["account_totals"].get(
+            target_code,
+            {
+                "debit": ZERO,
+                "credit": ZERO,
+            },
+        )
+
+        debit_difference = (
+            source_totals["debit"] - target_totals["debit"]
+        )
+        credit_difference = (
+            source_totals["credit"] - target_totals["credit"]
+        )
+
+        matches = (
+            debit_difference == ZERO
+            and credit_difference == ZERO
+        )
+
+        comparisons.append({
+            "target_account_code": target_code,
+            "source_account_codes": sorted(
+                source_totals["source_codes"]
+            ),
+            "source_total_debit": str(source_totals["debit"]),
+            "source_total_credit": str(source_totals["credit"]),
+            "target_total_debit": str(target_totals["debit"]),
+            "target_total_credit": str(target_totals["credit"]),
+            "debit_difference": str(debit_difference),
+            "credit_difference": str(credit_difference),
+            "status": "PASS" if matches else "FAIL",
+        })
+
+    return comparisons
 
 
 def reconcile_csv_files(
     source_path: str | Path,
     target_path: str | Path,
+    account_mappings: dict[str, str] | None = None,
 ) -> list[dict]:
 
     source_groups = read_grouped_transactions(
@@ -139,6 +267,13 @@ def reconcile_csv_files(
         target_path,
         "TARGET",
     )
+
+    if account_mappings is not None:
+        validate_account_mappings(
+            source_groups,
+            target_groups,
+            account_mappings,
+        )
 
     all_references = sorted(
         set(source_groups) | set(target_groups)
@@ -162,7 +297,6 @@ def reconcile_csv_files(
 
         source_debit = source["total_debit"] if source else None
         source_credit = source["total_credit"] if source else None
-
         target_debit = target["total_debit"] if target else None
         target_credit = target["total_credit"] if target else None
 
@@ -176,22 +310,31 @@ def reconcile_csv_files(
             if source and target else None
         )
 
-        # Determine reconciliation status.
+        account_comparisons = []
+
+        if source and target and account_mappings is not None:
+            account_comparisons = compare_account_totals(
+                source,
+                target,
+                account_mappings,
+            )
+
         if source is None:
             result_status = "MISSING_IN_SOURCE"
 
         elif target is None:
             result_status = "MISSING_IN_TARGET"
 
-        elif debit_difference != 0 or credit_difference != 0:
+        elif debit_difference != ZERO or credit_difference != ZERO:
             result_status = "FAIL"
 
-        elif (
-            source["duplicate_lines"]
-            or target["duplicate_lines"]
+        elif any(
+            item["status"] == "FAIL"
+            for item in account_comparisons
         ):
-            # Matching totals do not prove correctness when
-            # duplicate transaction lines exist.
+            result_status = "FAIL"
+
+        elif source["duplicate_lines"] or target["duplicate_lines"]:
             result_status = "NEEDS_REVIEW"
 
         else:
@@ -219,7 +362,6 @@ def reconcile_csv_files(
             else:
                 result_status = "NEEDS_REVIEW"
 
-        # Keep the original system IDs for traceability.
         journal_ids = (
             source["journal_ids"]
             if source and source["journal_ids"]
@@ -246,6 +388,36 @@ def reconcile_csv_files(
         ):
             currency_code = None
 
+        details = {
+            "source_journal_ids": (
+                source["journal_ids"] if source else []
+            ),
+            "target_journal_ids": (
+                target["journal_ids"] if target else []
+            ),
+            "source_posting_dates": (
+                source["posting_dates"] if source else []
+            ),
+            "target_posting_dates": (
+                target["posting_dates"] if target else []
+            ),
+            "source_currencies": (
+                source["currencies"] if source else []
+            ),
+            "target_currencies": (
+                target["currencies"] if target else []
+            ),
+            "source_duplicate_lines": (
+                source["duplicate_lines"] if source else []
+            ),
+            "target_duplicate_lines": (
+                target["duplicate_lines"] if target else []
+            ),
+        }
+
+        if account_mappings is not None:
+            details["account_comparisons"] = account_comparisons
+
         results.append({
             "journal_entry_id": journal_entry_id,
             "document_reference": reference,
@@ -257,32 +429,7 @@ def reconcile_csv_files(
             "credit_difference": credit_difference,
             "currency_code": currency_code,
             "status": result_status,
-            "details": {
-                "source_journal_ids": (
-                    source["journal_ids"] if source else []
-                ),
-                "target_journal_ids": (
-                    target["journal_ids"] if target else []
-                ),
-                "source_posting_dates": (
-                    source["posting_dates"] if source else []
-                ),
-                "target_posting_dates": (
-                    target["posting_dates"] if target else []
-                ),
-                "source_currencies": (
-                    source["currencies"] if source else []
-                ),
-                "target_currencies": (
-                    target["currencies"] if target else []
-                ),
-                "source_duplicate_lines": (
-                    source["duplicate_lines"] if source else []
-                ),
-                "target_duplicate_lines": (
-                    target["duplicate_lines"] if target else []
-                ),
-            },
+            "details": details,
         })
 
     return results

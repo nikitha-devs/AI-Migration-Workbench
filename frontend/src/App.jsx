@@ -1,6 +1,8 @@
 
 import { useState } from "react";
 import "./App.css";
+import AccountMappingPanel from "./AccountMappingPanel.jsx";
+import AccountComparisonDetails from "./AccountComparisonDetails.jsx";
 
 const API =
   (import.meta.env.VITE_API_URL ||
@@ -648,11 +650,19 @@ function App() {
           </div>
         </section>
 
-        {/* STEP 03: VALIDATION */}
+        {/* Account mapping must be completed before reconciliation. */}
+        {runId && uploadedFiles.SOURCE && uploadedFiles.TARGET && (
+          <AccountMappingPanel
+            key={runId}
+            runId={runId}
+            readOnly={alreadyReconciled}
+          />
+        )}
+        {/* STEP 04: VALIDATION */}
         <section className="panel">
           <div className="section-heading">
             <div>
-              <span className="step-number">03</span>
+              <span className="step-number">04</span>
               <h2>Validate CSV files</h2>
             </div>
 
@@ -788,11 +798,11 @@ function App() {
           )}
         </section>
 
-        {/* STEP 04: RECONCILIATION */}
+        {/* STEP 05: RECONCILIATION */}
         <section className="panel">
           <div className="section-heading">
             <div>
-              <span className="step-number">04</span>
+              <span className="step-number">05</span>
               <h2>Reconcile ledger data</h2>
             </div>
 
@@ -837,6 +847,7 @@ function App() {
 
           {reconciliation && (
             <div className="results-section">
+              <AccountComparisonDetails results={reconciliation.results || []} />
               <div className="results-summary">
                 <div className="result-summary-card">
                   <span>Total documents</span>

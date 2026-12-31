@@ -588,3 +588,26 @@ td {
     flex-direction: column;
   }
 }
+/* Manual account mapping controls */
+.account-mapping-panel select {
+  width: 100%;
+  min-width: 210px;
+  max-width: 340px;
+  padding: 9px 10px;
+  color: #182230;
+  background: #fff;
+  border: 1px solid #dce3eb;
+  border-radius: 7px;
+  outline: none;
+  font: inherit;
+  font-size: 12px;
+}
+
+.account-mapping-panel select:focus {
+  border-color: #7295bc;
+  box-shadow: 0 0 0 3px rgba(64, 112, 163, 0.1);
+}
+
+.account-mapping-panel td {
+  vertical-align: middle;
+}
