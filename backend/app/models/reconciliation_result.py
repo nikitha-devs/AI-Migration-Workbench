@@ -1,4 +1,3 @@
-
 from datetime import datetime
 from decimal import Decimal
 
@@ -29,8 +28,8 @@ class ReconciliationResult(Base):
         ),
         UniqueConstraint(
             "run_id",
-            "journal_entry_id",
-            name="uq_reconciliation_results_run_entry",
+            "document_reference",
+            name="uq_reconciliation_results_run_reference",
         ),
     )
 
@@ -50,9 +49,9 @@ class ReconciliationResult(Base):
         nullable=False,
     )
 
-    document_reference: Mapped[str | None] = mapped_column(
+    document_reference: Mapped[str] = mapped_column(
         String(100),
-        nullable=True,
+        nullable=False,
     )
 
     source_total_debit: Mapped[Decimal | None] = mapped_column(

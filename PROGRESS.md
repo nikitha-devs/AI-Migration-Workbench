@@ -321,6 +321,16 @@ Latest reported full test run:
 \- Human accountant remains the final reviewer.
 
 
+\## Completed: Journal Identifier Uniqueness Fix
+
+\- Changed the reconciliation-results unique constraint to `(run_id, document_reference)` instead of `(run_id, journal_entry_id)`.
+\- Made `document_reference` non-nullable.
+\- Generated and applied Alembic migration `b05e1aa38978`.
+\- Verified the migration is the current database head.
+\- Confirmed all 10 existing reconciliation results were preserved.
+\- Added a database regression test proving that the same journal ID can have different document references within one run.
+\- Backend test suite: 20 passed, 0 failed.
+
 
 \## Known Limitations and Outstanding Risks
 
@@ -342,7 +352,6 @@ Latest reported full test run:
 
 \- Production CORS configuration is pending.
 
-\- Journal identifier uniqueness edge case needs a regression test and resolution.
 
 \- Production deployment has not been completed.
 
@@ -354,9 +363,9 @@ Latest reported full test run:
 
 \### Phase 1: Correctness and Documentation
 
-\- \[ ] Add a regression test for multiple document references sharing one journal ID.
+\- \[x\] Add a regression test for multiple document references sharing one journal ID.
 
-\- \[ ] Resolve the database uniqueness constraint issue.
+\- \[x\] Resolve the database uniqueness constraint issue.
 
 \- \[ ] Review API error handling and validation edge cases.
 
@@ -430,4 +439,4 @@ The project has been published to GitHub.
 
 
 
-\*\*Next immediate priority:\*\* Fix the journal identifier uniqueness edge case before production hardening and deployment.
+\*\*Next immediate priority:\*\* Review the final changes, commit the verified database model, migration, regression test, and documentation, then push to GitHub.
